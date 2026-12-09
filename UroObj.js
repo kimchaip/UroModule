@@ -1936,6 +1936,10 @@ var uro = {
     }
   },
   setx15 : function (e) {
+    // TEMP LOG (หาสาเหตุ x1.5 ถูก check กลับหลัง uncheck เอง) ลบออกหลังได้ผล
+    log("setx15 TEMP: Dx changed=" + (e.field("Dx") && old.field("Dx")!=e.field("Dx")) + " old=" + JSON.stringify(old.field("Dx")) + " new=" + JSON.stringify(e.field("Dx")));
+    log("setx15 TEMP: Date changed=" + (e.field("Date")!=null && my.gday(old.field("Date"))!=my.gday(e.field("Date"))) + " old=" + old.field("Date") + " new=" + e.field("Date"));
+    log("setx15 TEMP: TimeIn changed=" + (e.field("TimeIn")!=null && my.gdate(old.field("TimeIn"))!=my.gdate(e.field("TimeIn"))) + " old=" + my.gdate(old.field("TimeIn")) + " new=" + my.gdate(e.field("TimeIn")) + " cur=" + (old.cur!=null) + " x15 old=" + old.field("x1.5") + " new=" + e.field("x1.5"));
     if((e.field("Dx") && old.field("Dx")!=e.field("Dx") || e.field("Date")!=null && my.gday(old.field("Date"))!=my.gday(e.field("Date")) || e.field("TimeIn")!=null && my.gdate(old.field("TimeIn"))!=my.gdate(e.field("TimeIn"))) ) {
       let str = e.field("Dx").toLowerCase();
       let isstone = false;
