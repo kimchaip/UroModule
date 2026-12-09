@@ -58,7 +58,10 @@ var old = {
       let fieldnames = lb.fields();
       for(let f of fieldnames) {
         if(f!="Previous" && f!= "OpDateCal" && f!= "Output") {
-          if(my.dateIsValid(e.field(f)) || my.timeIsValid(e.field(f))) {
+          if(old.istime(f)) {
+            old.d[f] = e.field(f);
+          }
+          else if(my.dateIsValid(e.field(f)) || my.timeIsValid(e.field(f))) {
             old.d[f] = my.date(e.field(f));
           }
           else if(this.lib!="Patient" && (f=="Patient" || f=="DxAutoFill" || f=="OperationList")) {
@@ -78,6 +81,12 @@ var old = {
       if (e.field("Previous") != str)
         e.set("Previous", str);
     },
+    // field ชนิด Time: Memento ให้ค่าเป็นวันที่ 2 ม.ค. 1970 (getTime เกิน 86400000)
+    // my.date จะตัดเวลาเป็น 07:00 ทำให้ Previous เก็บเวลาผิด และ setx15/que เห็นว่า TimeIn ถูกแก้ทุกครั้งที่ save
+    // จึงเก็บค่าเวลาตามจริงโดยไม่ผ่าน my.date
+    istime : function (f) {
+      return f == "TimeIn" || f == "TimeOut";
+    },
     field : function (fieldname) {
       //get data by field
       if(this.cur)
@@ -93,6 +102,8 @@ var old = {
         return Array.isArray(p) && p.length > 0 ? p[0].id : "";
       }
       let v = e.field(f);
+      if(old.istime(f))
+        return v;
       if(my.dateIsValid(v) || my.timeIsValid(v))
         return my.date(v);
       else if(f=="Patient" || f=="DxAutoFill" || f=="OperationList")
@@ -1936,10 +1947,6 @@ var uro = {
     }
   },
   setx15 : function (e) {
-    // TEMP LOG (หาสาเหตุ x1.5 ถูก check กลับหลัง uncheck เอง) ลบออกหลังได้ผล
-    log("setx15 TEMP: Dx changed=" + (e.field("Dx") && old.field("Dx")!=e.field("Dx")) + " old=" + JSON.stringify(old.field("Dx")) + " new=" + JSON.stringify(e.field("Dx")));
-    log("setx15 TEMP: Date changed=" + (e.field("Date")!=null && my.gday(old.field("Date"))!=my.gday(e.field("Date"))) + " old=" + old.field("Date") + " new=" + e.field("Date"));
-    log("setx15 TEMP: TimeIn changed=" + (e.field("TimeIn")!=null && my.gdate(old.field("TimeIn"))!=my.gdate(e.field("TimeIn"))) + " old=" + my.gdate(old.field("TimeIn")) + " new=" + my.gdate(e.field("TimeIn")) + " cur=" + (old.cur!=null) + " x15 old=" + old.field("x1.5") + " new=" + e.field("x1.5"));
     if((e.field("Dx") && old.field("Dx")!=e.field("Dx") || e.field("Date")!=null && my.gday(old.field("Date"))!=my.gday(e.field("Date")) || e.field("TimeIn")!=null && my.gdate(old.field("TimeIn"))!=my.gdate(e.field("TimeIn"))) ) {
       let str = e.field("Dx").toLowerCase();
       let isstone = false;
