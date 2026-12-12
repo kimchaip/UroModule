@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OT เวร Uro</title>
+</head>
+<body>
+<style>
+/* One phone-width column: month switcher, OT summary, list of duty days */
+[hidden]{display:none!important}
+:root{
+  --bg:#eef2f1; --card:#ffffff; --fg:#17201f; --muted:#5d6b69; --line:#d5dedc;
+  --accent:#0f6e6a; --hol:#b4532a; --holbg:#fbe7dc; --pub:#8a3fa0; --pubbg:#f1e2f6; --warn:#b7791f; --warnbg:#fbefd7; --err:#c0392b;
+  --font:system-ui,"Noto Sans Thai",sans-serif; --mono:ui-monospace,"Roboto Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1716; --card:#172221; --fg:#e4ecea; --muted:#9db0ad; --line:#2b3a38;
+  --accent:#4fc2bb; --hol:#f0a37e; --holbg:#3a2219; --pub:#d39be3; --pubbg:#33213a; --warn:#e6b04d; --warnbg:#3a2e14; --err:#f07a6c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1716; --card:#172221; --fg:#e4ecea; --muted:#9db0ad; --line:#2b3a38;
+  --accent:#4fc2bb; --hol:#f0a37e; --holbg:#3a2219; --pub:#d39be3; --pubbg:#33213a; --warn:#e6b04d; --warnbg:#3a2e14; --err:#f07a6c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:440px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.demo{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600}
+.err{color:var(--err);font-size:13px}.err:empty{display:none}
+.mhead{display:flex;align-items:center;justify-content:space-between}
+.mhead h1{font-size:20px;margin:0;font-weight:700}
+.mhead button{background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:8px;width:44px;height:40px;font-size:20px;cursor:pointer}
+.today{align-self:center;background:none;border:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;padding:0;margin-top:-6px}
+.total{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center}
+.total b{font-size:44px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.total .lbl{font-size:13px;color:var(--muted)}
+table.sum{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;margin-top:12px;font-variant-numeric:tabular-nums}
+table.sum th,table.sum td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line)}
+table.sum th:first-child,table.sum td:first-child{text-align:left}
+table.sum th{font-size:12px;color:var(--muted);font-weight:500}
+table.sum tfoot td{font-weight:700;border-bottom:none}
+.rate{font-size:12px;color:var(--muted)}
+.sub{font-size:12px;color:var(--muted);font-weight:400}
+.warn{margin-top:12px;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:13px}
+h2{font-size:15px;margin:6px 0 0;color:var(--muted);font-weight:600}
+.list{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:10px;padding:8px 12px;border-left:4px solid var(--line)}
+.row.weekend{border-left-color:var(--hol)}.row.public{border-left-color:var(--pub)}
+.row .d{display:flex;flex-direction:column;align-items:center;width:52px}
+.row .d b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.row .d span{font-size:12px;color:var(--muted)}
+.row .t{flex:1}
+.row.weekend .t{color:var(--hol)}.row.public .t{color:var(--pub)}
+.row .ot{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.row .ot span{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
+.empty{color:var(--muted);text-align:center;padding:16px;background:var(--card);border-radius:10px}
+.note{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
+</style>
+<div class="wrap">
+  <div class="demo" id="demo" hidden>ข้อมูลตัวอย่าง เพราะยังไม่ได้เชื่อมกับ Holidays</div>
+  <div class="err" id="err"></div>
+  <div class="mhead">
+    <button id="prev" type="button" aria-label="เดือนก่อน">‹</button>
+    <h1 id="title"></h1>
+    <button id="nextm" type="button" aria-label="เดือนถัดไป">›</button>
+  </div>
+  <button id="today" type="button" class="today">เดือนนี้</button>
+  <div id="summary"></div>
+  <h2>รายการเวร Uro</h2>
+  <div class="list" id="list"></div>
+  <div class="note">นับเฉพาะ Holidays ที่ Calendar = Kim และ Title = Uro · วันธรรมดา 2 OT (บ่าย+ดึก) · เสาร์-อาทิตย์และวันหยุดนักขัตฯ 3 OT (เช้า+บ่าย+ดึก)</div>
+</div>
+<script src="repository.js"></script>
+<script>
+// MyDuty: count kim's Uro duty shifts and OT for one month, from Holidays entries.
+// Same rules as the MyDuty tab of the old Google Sheet (kim, 2026-12-12):
+// - A duty = Holidays entry with Calendar "Kim" and Title "Uro".
+// - Day type: public holiday if a Holidays entry with Calendar "Holidays" and Holiday = true is on that date,
+//   else Saturday/Sunday, else weekday. OutOfDuty is ignored. Consult and OR นอกเวลา are not counted.
+// - OT per shift: weekday 2 (บ่าย+ดึก), weekend or public holiday 3 (เช้า+บ่าย+ดึก).
+// No Memento API here.
+var myd = {
+  OT: { weekday: 2, weekend: 3, public: 3 },
+  LABEL: { weekday: "วันธรรมดา", weekend: "เสาร์-อาทิตย์", public: "วันหยุดนักขัตฯ" },
+  CALENDAR: "Kim",
+  TITLE: "Uro",
+
+  key: function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); },
+
+  isDuty: function (h) {
+    return String(h.calendar || "").trim() == myd.CALENDAR && String(h.title || "").trim() == myd.TITLE;
+  },
+
+  // Public holiday name on that date, or null.
+  publicHoliday: function (date, hols) {
+    var k = myd.key(date);
+    for (var i = 0; i < hols.length; i++) {
+      var h = hols[i];
+      if (h.holiday && h.date && String(h.calendar || "").trim() == "Holidays" && myd.key(h.date) == k) return h.title || "วันหยุด";
+    }
+    return null;
+  },
+
+  dayType: function (date, hols) {
+    if (myd.publicHoliday(date, hols)) return "public";
+    var w = date.getDay();
+    return w == 0 || w == 6 ? "weekend" : "weekday";
+  },
+
+  // year: Christian year, month: 0-11. hols: [{ date: Date, title, calendar, holiday }]
+  // Returns { rows: [{ date, type, ot, holidayName }], weekday, weekend, public, holidayDays, shifts,
+  //           otWeekday, otHoliday, ot, duplicates }
+  month: function (hols, year, month) {
+    var seen = {}, rows = [];
+    hols.forEach(function (h) {
+      var d = h.date;
+      if (!d || d.getFullYear() != year || d.getMonth() != month || !myd.isDuty(h)) return;
+      var k = myd.key(d);
+      if (seen[k]) { seen[k].dup++; return; }   // same date twice counts once (flagged in the app)
+      var type = myd.dayType(d, hols);
+      seen[k] = { date: new Date(d.getFullYear(), d.getMonth(), d.getDate()), type: type, ot: myd.OT[type], holidayName: myd.publicHoliday(d, hols), dup: 0 };
+      rows.push(seen[k]);
+    });
+    rows.sort(function (a, b) { return a.date - b.date; });
+    var count = function (t) { return rows.filter(function (r) { return r.type == t; }).length; };
+    var s = { rows: rows, weekday: count("weekday"), weekend: count("weekend"), public: count("public") };
+    s.holidayDays = s.weekend + s.public;
+    s.shifts = rows.length;
+    s.otWeekday = s.weekday * myd.OT.weekday;
+    s.otHoliday = s.weekend * myd.OT.weekend + s.public * myd.OT.public;
+    s.ot = s.otWeekday + s.otHoliday;
+    s.duplicates = rows.filter(function (r) { return r.dup; }).length;
+    return s;
+  }
+};
+
+// ===================== DATA =====================
+// loadMemento(from, to) returns a Promise of an array of Holidays entries with Date from..to:
+//   { date: Date, title: Title, calendar: Calendar, holiday: Holiday (bool), outOfDuty: OutOfDuty (bool) }
+// The only function that talks to Memento (through repo in repository.js, made by the Memento Builder).
+// Read only, never write.
+async function loadMemento(from, to) {
+  var connected = false;
+  try { connected = typeof repo != "undefined" && !!repo.holidays; } catch (e) { connected = false; }
+  if (!connected) throw new Error("NOT_CONNECTED");   // outside Memento (mockup)
+  var dayString = function (date) {
+    return date.getFullYear() + "-" + ("0" + (date.getMonth() + 1)).slice(-2) + "-" + ("0" + date.getDate()).slice(-2);
+  };
+  var asDate = function (value) {
+    if (!value) return null;
+    if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+    var match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    var parsed = new Date(value);
+    return isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  };
+  var list = await repo.holidays.list({ where: { date: { $gte: dayString(from), $lte: dayString(to) } } });
+  return list.map(function (entry) {
+    return {
+      date: asDate(entry.date),
+      title: entry.title_2,
+      calendar: entry.calendar,
+      holiday: !!entry.holiday,
+      outOfDuty: !!entry.outofduty
+    };
+  }).filter(function (item) { return item.date; });
+}
+
+// Demo data (made up) used when Memento is not connected, e.g. in the mockup.
+function demoData(year, month) {
+  var H = function (d, title, calendar, holiday) { return { date: new Date(year, month, d), title: title, calendar: calendar, holiday: !!holiday, outOfDuty: false }; };
+  var out = [];
+  var firstSat = 1 + (6 - new Date(year, month, 1).getDay());   // first Saturday of the month
+  [firstSat - 3, firstSat + 1, firstSat + 4, firstSat + 7, firstSat + 11, firstSat + 18].forEach(function (d) { out.push(H(d, "Uro", "Kim")); });
+  out.push(H(firstSat + 4, "วันหยุดตัวอย่าง", "Holidays", true), H(firstSat + 11, "Consult", "Kim"), H(firstSat, "ORนอกเวลา", "Kim"), H(firstSat + 2, "Uro", "Sak"));
+  return out;
+}
+
+// ===================== VIEW =====================
+var TH_M = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+var TH_DL = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+var $ = function (id) { return document.getElementById(id); };
+
+var NOW = new Date();
+var cur = { y: NOW.getFullYear(), m: NOW.getMonth() };
+var loadSeq = 0;
+
+function render(s, demo) {
+  $("demo").hidden = !demo;
+  $("title").textContent = TH_M[cur.m] + " " + (cur.y + 543);
+  var h = '<div class="total"><span class="lbl">OT รวมเดือนนี้</span><b>' + s.ot + '</b><span class="lbl">' + s.shifts + " เวร</span></div>";
+  h += '<table class="sum"><thead><tr><th></th><th>เวร</th><th>OT</th></tr></thead><tbody>' +
+    "<tr><td>วันธรรมดา <span class=\"rate\">×" + myd.OT.weekday + "</span></td><td>" + s.weekday + "</td><td>" + s.otWeekday + "</td></tr>" +
+    "<tr><td>วันหยุด <span class=\"rate\">×" + myd.OT.weekend + "</span><div class=\"sub\">เสาร์-อาทิตย์ + นักขัตฯ" + (s.public ? " (นักขัตฯ " + s.public + ")" : "") + "</div></td><td>" + s.holidayDays + "</td><td>" + s.otHoliday + "</td></tr>" +
+    '</tbody><tfoot><tr><td>รวม</td><td>' + s.shifts + "</td><td>" + s.ot + "</td></tr></tfoot></table>";
+  if (s.duplicates) h += '<div class="warn">มีเวร Uro ซ้ำวันเดียวกัน ' + s.duplicates + " วัน (นับวันละครั้ง) ควรลบรายการซ้ำใน Holidays</div>";
+  $("summary").innerHTML = h;
+  var l = "";
+  if (!s.rows.length) l = '<div class="empty">ไม่มีเวร Uro ในเดือนนี้</div>';
+  s.rows.forEach(function (r) {
+    l += '<div class="row ' + r.type + '"><div class="d"><b>' + r.date.getDate() + "</b><span>" + TH_DL[r.date.getDay()] + "</span></div>" +
+      '<div class="t">' + myd.LABEL[r.type] + (r.holidayName ? '<div class="sub">' + esc(r.holidayName) + "</div>" : "") + "</div>" +
+      '<div class="ot">' + r.ot + "<span>OT</span></div></div>";
+  });
+  $("list").innerHTML = l;
+}
+
+function load() {
+  var seq = ++loadSeq;
+  var from = new Date(cur.y, cur.m, 1), to = new Date(cur.y, cur.m + 1, 0);
+  $("err").textContent = "";
+  $("title").textContent = TH_M[cur.m] + " " + (cur.y + 543);
+  $("list").innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  loadMemento(from, to).then(function (hols) {
+    if (seq == loadSeq) render(myd.month(hols, cur.y, cur.m), false);
+  }).catch(function (err) {
+    if (seq != loadSeq) return;
+    if (String(err && err.message) != "NOT_CONNECTED") $("err").textContent = "อ่านข้อมูลจาก Memento ไม่ได้: " + (err && err.message || err);
+    render(myd.month(demoData(cur.y, cur.m), cur.y, cur.m), true);
+  });
+}
+
+var step = function (n) { cur.m += n; if (cur.m < 0) { cur.m = 11; cur.y--; } if (cur.m > 11) { cur.m = 0; cur.y++; } load(); };
+$("prev").onclick = function () { step(-1); };
+$("nextm").onclick = function () { step(1); };
+$("today").onclick = function () { cur = { y: NOW.getFullYear(), m: NOW.getMonth() }; load(); };
+load();
+</script>
+</body>
+</html>
