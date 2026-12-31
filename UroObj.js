@@ -1615,9 +1615,11 @@ var pto = {
       return null
     }
   },
-  getBirthday : function(ymd) {
+  getBirthday : function(ymd, ref) {
+    // ref = วันที่ที่อายุ ymd นับถึง (ไม่ใส่ = วันนี้)
+    let d = my.dateIsValid(ref) ? ref : today;
     if(ymd.length==3) {
-      return new Date(today.getFullYear()-ymd[0], today.getMonth()-ymd[1], today.getDate()-ymd[2], 7)
+      return new Date(d.getFullYear()-ymd[0], d.getMonth()-ymd[1], d.getDate()-ymd[2], 7)
     }
     else {
       return null
@@ -1637,6 +1639,22 @@ var pto = {
       e.set("Age", "");
     }
   }, 
+  // Birthday ว่าง แต่มี YY/MM/DD (เช่น AI ใส่อายุมา): คำนวณ Birthday ให้
+  // นับอายุย้อนจากวันที่สร้าง entry (อายุที่บันทึกคืออายุ ณ วันนั้น) แล้วคิด YY/MM/DD/Age ใหม่ให้เป็นอายุวันนี้
+  // คืนค่า true ถ้าได้เติม Birthday
+  fillBirthday : function (e) {
+    if (e.field("Birthday")) return false;
+    let yy = e.field("YY"), mm = e.field("MM"), dd = e.field("DD");
+    if (!yy && !mm && !dd) return false;
+    let bd = this.getBirthday([yy?yy:0, mm?mm:0, dd?dd:0], e.creationTime);
+    e.set("Birthday", bd);
+    let ymd = this.getYMD(bd);
+    e.set("YY", ymd[0]);
+    e.set("MM", ymd[1]);
+    e.set("DD", ymd[2]);
+    this.agetext(e, ymd);
+    return true;
+  },
   //Age
   age : function (e) {
     let oldDOB = old.field("Birthday")?old.field("Birthday").toDateString():"";
@@ -1676,6 +1694,10 @@ var pto = {
         e.set("MM", ymd[1]);
         e.set("DD", ymd[2]);
         this.agetext(e, ymd);
+      }
+      else {
+        // YY/MM/DD ไม่ได้เปลี่ยน (เช่น entry ใหม่ที่ AI สร้าง: Previous ว่าง จึงเทียบกับค่าปัจจุบัน)
+        this.fillBirthday(e);
       }
     }
   }, 
@@ -2870,6 +2892,7 @@ var trig = {
   }, 
   PatientBeforeViewCard : function (e) {
     aic.catchUp(e, "Patient");
+    pto.fillBirthday(e);
     pto.djStamp(e);
     pto.reop(e);
     old.save.call(pto, e);
